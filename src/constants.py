@@ -1,2 +1,2 @@
-PUBLIC_PATH: str = "./public"
+PUBLIC_PATH: str = "./docs"
 STATIC_PATH: str = "./static"

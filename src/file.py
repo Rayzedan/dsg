@@ -7,8 +7,6 @@ from extract import extract_title
 
 
 def clean_dir(dir: str):
-    if not isdir(dir):
-        raise ValueError(f"Expected dir: got {dir}")
     if exists(dir):
         rmtree(dir)
 
@@ -27,7 +25,7 @@ def copy_all(path: str, dest: str):
             copy(src_path, dest_path)
 
 
-def generate_page_all(path: str, template_path: str, dest: str):
+def generate_page_all(path: str, template_path: str, dest: str, base_path: str):
     if not exists(dest):
         mkdir(dest)
 
@@ -36,13 +34,13 @@ def generate_page_all(path: str, template_path: str, dest: str):
         dest_path = join(dest, p)
 
         if isdir(src_path):
-            generate_page_all(src_path, template_path, dest_path)
+            generate_page_all(src_path, template_path, dest_path, base_path)
         elif isfile(src_path):
             new_dest_path = dest_path.replace(".md", ".html")
-            generate_page(src_path, template_path, new_dest_path)
+            generate_page(src_path, template_path, new_dest_path, base_path)
 
 
-def generate_page(from_path: str, template_path: str, dest_path: str):
+def generate_page(from_path: str, template_path: str, dest_path: str, base_path: str):
     print(f"Generating page from {from_path} to {
           dest_path} using {template_path}")
     with open(from_path, "r", encoding="utf-8") as f:
@@ -54,6 +52,8 @@ def generate_page(from_path: str, template_path: str, dest_path: str):
     title = extract_title(markdown)
     page = template.replace("{{ Title }}", title).replace(
         "{{ Content }}", content)
+    page = page.replace("href=\"/", f"href=\"{base_path}")
+    page = page.replace("src=\"/", f"src=\"{base_path}")
 
     dest_dir = dirname(dest_path)
     if dest_dir:
