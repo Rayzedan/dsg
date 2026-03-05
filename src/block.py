@@ -45,7 +45,7 @@ def check_quote(block: str):
             raise ValueError(f"Unexpected unordered block: {el}")
         if el[1] == key:
             raise ValueError(f"Unexpected unordered block: {el}")
-    return BlockType.UNORDERED_LIST
+    return BlockType.QUOTE
 
 
 def check_code(block: str):

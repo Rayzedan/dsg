@@ -1,8 +1,8 @@
 from split import split_nodes_delimiter, split_nodes_link, split_nodes_image
-from block import block_to_block_type
+from block import block_to_block_type, BlockType
 from textnode import TextType, TextNode
-from htmlnode import HTMLNode
 from leafnode import LeafNode
+from parentnode import ParentNode
 from typing import List
 
 
@@ -56,8 +56,46 @@ def markdown_to_blocks(markdown: str):
 
 
 def markdown_to_html_node(markdown: str):
-    node = HTMLNode()
+    children: List = []
     blocks = markdown_to_blocks(markdown)
     for block in blocks:
         block_type = block_to_block_type(block)
+        children.append(block_to_html_node(block, block_type))
+    return ParentNode("div", children)
 
+
+def text_to_children(text: str) -> List[LeafNode]:
+    text_nodes = text_to_textnodes(text)
+    return [text_node_to_html_node(node) for node in text_nodes]
+
+
+def block_to_html_node(block: str, block_type):
+    if block_type == BlockType.HEADING:
+        level = block.find(" ")
+        text = block[level + 1:]
+        return ParentNode(f"h{level}", text_to_children(text))
+    if block_type == BlockType.CODE:
+        content = block[len(BlockType.CODE.value):-len(BlockType.CODE.value)]
+        if content.startswith("\n"):
+            content = content[1:]
+        code_node = text_node_to_html_node(TextNode(content, TextType.CODE))
+        return ParentNode("pre", [code_node])
+    if block_type == BlockType.QUOTE:
+        lines = block.split("\n")
+        cleaned = [line[1:].lstrip() if line.startswith(">") else line for line in lines]
+        text = " ".join(cleaned)
+        return ParentNode("blockquote", text_to_children(text))
+    if block_type == BlockType.UNORDERED_LIST:
+        items = []
+        for line in block.split("\n"):
+            text = line[2:]
+            items.append(ParentNode("li", text_to_children(text)))
+        return ParentNode("ul", items)
+    if block_type == BlockType.ORDERED_LIST:
+        items = []
+        for line in block.split("\n"):
+            _, text = line.split(". ", 1)
+            items.append(ParentNode("li", text_to_children(text)))
+        return ParentNode("ol", items)
+    text = " ".join(block.split("\n"))
+    return ParentNode("p", text_to_children(text))
